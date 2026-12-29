@@ -33,6 +33,8 @@
   .stat b { font-size: 32px; color: var(--gold); min-width: 2.2em; }
   .stat span { display: block; }
   .back { display: block; margin-top: 32px; text-align: center; padding: 14px; border-radius: 10px; background: var(--sage); color: #fff; text-decoration: none; }
+  #recognitions h3 {text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere}
+  #recognitions .card {font-size: 15px}
 </style>
 </head>
 <body>
@@ -48,9 +50,10 @@
   </section>
 
   <section id="works">
-    <h2>作品獲獎</h2>
+    <h2>作品獲獎與入選</h2>
   </section>
 
+  <div id="recognitions"></div>
   <section id="team">
     <h2>團隊實績</h2>
     <p class="hint">繆思雅集團隊成果，非個人證照</p>
@@ -69,8 +72,8 @@
   <a class="back" href="./">回到名片</a>
 </main>
 
-<script src="registry.js?v=1"></script>
-<script src="flex.js?v=registry1"></script>
+<script src="registry.js?v=history2"></script>
+<script src="flex.js?v=history2"></script>
 <script>
 (async () => {
   try { AWARDS = await readAwards(); } catch { AWARDS = null; }
@@ -109,6 +112,19 @@
     }
     works.append(card);
   });
+  const records = document.getElementById("recognitions");
+  for (const {kind,title,rows} of recognitionGroups(AWARDS)) {
+    const section = h("section");
+    section.append(h("h2","",title));
+    if (kind === "finalist") section.append(h("p","hint","入圍另列，不計入作品得獎數。"));
+    for (const r of rows) {
+      const item = h("div","card");
+      item.append(h("h3","",r.year+" "+r.name),h("p","summary",r.subject),h("div","",r.detail));
+      section.append(item);
+    }
+    records.append(section);
+  }
+  if (AWARDS.recognitions?.length) records.append(more("https://musehealthyhome.com/professional-record#recognition-history","查看官網專業實績 →"));
 
   }
   const team = document.getElementById("team");

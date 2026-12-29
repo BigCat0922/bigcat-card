@@ -1,6 +1,6 @@
-// 大貓老師 LINE 電子名片：Flex Message carousel（5 張 bubble）
+// 大貓老師 LINE 電子名片：Flex Message carousel（6 張 bubble）
 //   1. 名片  2. 近期獲獎（公司獲獎＋黑松酒覓作品獲獎）  3. 歷年作品獎項
-//   4. 個人專業資格＋專業經歷  5. 我們做的事＋團隊實績
+//   4. 專業表揚與入圍  5. 個人專業資格＋專業經歷  6. 我們做的事＋團隊實績
 //
 // 分享流程說明：
 // - 這個檔案只負責「組出 Flex Message JSON」，本身不會傳訊息。
@@ -223,7 +223,7 @@ function buildFlex() {
   const pastAwards = fw && bubble({
     body: body([
       eyebrow("AWARD ARCHIVE"),
-      heading("歷年作品獎項"),
+      heading("歷年作品獎項與入選"),
       t("點作品名稱可查看該作品的得獎紀錄", { size: "xxs", color: C.sub, margin: "sm" }),
       ...AWARDS.pastWorks.slice(0, 3).flatMap((w) => [
         sep(),
@@ -328,6 +328,23 @@ function buildFlex() {
     footer: footer([btn("查看專業實績", "https://musehealthyhome.com/professional-record", "primary", C.sageDark)]),
   });
   const awardCards = fw ? [recentAwards, pastAwards] : [unavailable];
+  if (fw && AWARDS.recognitions?.length) {
+    const lines = recognitionGroups(AWARDS).flatMap(({title, rows}) => [
+      tag(title),
+      ...rows.slice(0, 3).flatMap((r,i) => {
+        const prior = rows[i-1];
+        const shared = prior && prior.subject === r.subject && prior.detail === r.detail;
+        const next = rows[i+1];
+        const repeat = next && next.subject === r.subject && next.detail === r.detail;
+        const name = t(r.year+" "+r.name.replace("｜","\n"), {weight:"bold", margin:shared?"xs":"sm", color:C.sageDark});
+        return repeat ? [name] : [name, t(r.subject,{size:"xs",margin:"xs"}), t(r.detail,{size:"xs",margin:"xs"})];
+      }),
+    ]);
+    awardCards.push(bubble({
+      body: body([eyebrow("RECOGNITION & FINALISTS"),heading("專業表揚與入圍"),sep(),...lines]),
+      footer:footer([btn("查看完整紀錄",LINKS.awardsPage,"primary",C.sageDark)]),
+    }));
+  }
   return {
     type: "flex",
     altText: `${CONFIG.name} ${CONFIG.nameEn}｜${CONFIG.title}的名片`,

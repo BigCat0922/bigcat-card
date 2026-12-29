@@ -21,7 +21,18 @@ function validateAwards(data) {
       ids.add(a.id);
     }
   }
+  valid(Array.isArray(data.recognitions || []));
+  for (const r of data.recognitions || []) {
+    valid(["team","individual","finalist"].includes(r.kind));
+    valid([r.id,r.year,r.subject,r.name,r.detail].every(string) && !ids.has(r.id));
+    ids.add(r.id);
+  }
   return data;
+}
+function recognitionGroups(data) {
+  return [["team","設計團隊表揚"],["individual","設計師個人表揚"],["finalist","作品入圍"]]
+    .map(([kind,title]) => ({ kind, title, rows: (data.recognitions || []).filter(r => r.kind === kind) }))
+    .filter(g => g.rows.length);
 }
 async function readAwards() {
   const abort = new AbortController();
