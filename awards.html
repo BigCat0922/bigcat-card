@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <!-- 資料都來自 flex.js 的 AWARDS／TEAM／CREDENTIALS／EXPERIENCE -->
+  <!-- 資料來自 registry.js 與 flex.js 的 AWARDS／TEAM／CREDENTIALS／EXPERIENCE -->
   <div class="eyebrow">AWARDS &amp; RECOGNITION</div>
   <h1>獲獎與專業肯定</h1>
   <p class="lead">林敬謙 Big Cat｜繆思雅集營運總監／設計師</p>
@@ -69,21 +69,29 @@
   <a class="back" href="./">回到名片</a>
 </main>
 
-<script src="flex.js?v=20261229"></script>
+<script src="registry.js?v=1"></script>
+<script src="flex.js?v=registry1"></script>
 <script>
+(async () => {
+  try { AWARDS = await readAwards(); } catch { AWARDS = null; }
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   const more = (href, label = "查看詳細紀錄 →") => { const a = h("a", "more", label); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
 
   const company = document.getElementById("company");
+  const works = document.getElementById("works");
+  if (!AWARDS) {
+    company.querySelector(".hint").textContent = "暫時無法讀取獲獎資料，請重新整理或前往官網。";
+    company.append(more("https://musehealthyhome.com/professional-record", "查看官網專業實績"));
+    works.hidden = true;
+  } else {
   AWARDS.company.forEach((a) => {
     const row = h("div", "honor");
     const label = h("span");
-    label.append(h("small", "", `${a.year} 鈦美獎`), a.name);
+    label.append(h("small", "", `${a.year} ${a.competition}`), a.name);
     row.append(label, h("b", "", a.number));
     company.append(row);
   });
 
-  const works = document.getElementById("works");
   [AWARDS.featuredWork, ...AWARDS.pastWorks].forEach((w) => {
     const card = h("div", "card");
     card.append(h("h3", "", w.title));
@@ -93,7 +101,7 @@
     card.append(ul);
     if (w.sources) {
       const links = h("div", "sources");
-      links.append(more(w.link, "鈦美獎 →"));
+      links.append(more(w.link, "得獎總覽 →"));
       w.sources.forEach((s) => links.append(more(s.link, s.label + " →")));
       card.append(links);
     } else {
@@ -102,6 +110,7 @@
     works.append(card);
   });
 
+  }
   const team = document.getElementById("team");
   const g = TEAM.gd;
   [[g.total, "GD 綠裝修認證案件", `黃金級 ${g.gold} 件、標準級 ${g.standard} 件；統計至 ${g.asOf}`],
@@ -138,6 +147,7 @@
   [...EXPERIENCE.roles, EXPERIENCE.sharing].forEach((r) => eul.append(h("li", "", r)));
   ecard.append(eul, more(LINKS.about, "查看完整專業介紹 →"));
   exp.append(ecard);
+})();
 </script>
 </body>
 </html>

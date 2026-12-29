@@ -19,7 +19,7 @@
 // - portrait.jpg：形象照，3:4，建議 900×1200
 // - work1.jpg：作品卡片主圖，3:2（以 20:13 裁切顯示），建議 1000×667
 //
-// 完整獲獎紀錄頁 awards.html 也讀取本檔的 AWARDS／CREDENTIALS／EXPERIENCE／TEAM，兩邊資料只需改這裡。
+// 獎項由 registry.js 載入。個人資格及團隊實績保留在本檔。
 
 const CONFIG = {
   // 公開 HTTPS 圖片資料夾，結尾斜線有無皆可
@@ -51,62 +51,8 @@ const LINKS = {
   awardsPage: "https://bigcat0922.github.io/bigcat-card/awards.html",
 };
 
-// 公司獲獎、作品獲獎與個人資格分開存放，不可混寫
-const AWARDS = {
-  // 獎座編號依刻字保留前導零，不代表名次。
-  company: [
-    { year: "2026", name: "百大室內設計公司", number: "No.004/100" },
-    { year: "2023–2024", name: "綠裝修百大室內設計", number: "No.07/100" },
-  ],
-  featuredWork: {
-    title: "Liquor Explorer／黑松酒覓",
-    summary: "3 項金獎・2 項銅獎・1 項優秀獎",
-    link: "https://musehealthyhome.com/articles/2026-tsda-awards-muse-aristo-liquor-explorer",
-    linkLabel: "黑松酒覓｜鈦美獎銅獎",
-    sources: [
-      { label: "雙城獎", link: "https://www.muse-aristo.com.tw/album_d.php?lang=tw&tb=2&id=3581" },
-      { label: "四項國際設計獎", link: "https://musehealthyhome.com/articles/muse-legacy-3032" },
-    ],
-    awards: [
-      { text: "2026 鈦美獎｜職業組商業空間類銅獎" },
-      { text: "2026 雙城獎｜商業空間類優秀獎" },
-      { text: "MUSE Design Awards 2026｜金獎" },
-      { text: "Tokyo Design Awards 2026｜金獎" },
-      { text: "London Design Awards 2026｜金獎" },
-      { text: "A' Design Award 2025–2026｜銅獎",
-        note: "空間設計類（Spatial Design），依主辦方電子證書" },
-    ],
-  },
-  // 作品獲獎：歷年代表作品
-  pastWorks: [
-    {
-      title: "Real Explorer／拓荒者真美式",
-      link: "https://musehealthyhome.com/articles/real-explorer-international-design-awards",
-      awards: [
-        { text: "2021 MUSE Design Awards｜Silver Winner" },
-        { text: "2021 NOVUM Design Award｜Silver" },
-        { text: "2022 A' Design Award｜Iron" },
-        { text: "BERLIN Design Awards 2022｜入選紀錄", note: "官方 archive 顯示 Shortlist" },
-      ],
-    },
-    {
-      title: "2022 第二屆綠裝修設計大賞",
-      link: "https://musehealthyhome.com/articles/green-design-awards-2022",
-      awards: [
-        { text: "《二柴一貓》｜住宅類金獎" },
-        { text: "《星座與光》｜住宅類銀獎" },
-        { text: "《倚山謐境》｜住宅類銀獎" },
-      ],
-    },
-    {
-      title: "Lightly／輕輕",
-      link: "https://musehealthyhome.com/articles/lightly-tsda-green-design-recognition",
-      awards: [
-        { text: "2023–2024 鈦美獎｜B1 GD 認證組佳作" },
-      ],
-    },
-  ],
-};
+// Awards come only from the published registry. A network failure never republishes stale records.
+let AWARDS;
 
 // 個人證照與專業資格：名稱以官方個人介紹頁（LINKS.about）為準；
 // 證號、效期只寫來源頁有明列的，沒有就留空，不自行補寫
@@ -163,7 +109,7 @@ function checkConfig() {
   }
   if (!isHttps(CONFIG.cardPageUrl)) errors.push("CONFIG.cardPageUrl 必須是 HTTPS 網址");
   Object.entries(LINKS).forEach(([k, u]) => { if (!isHttps(u)) errors.push(`LINKS.${k} 必須是 HTTPS 網址`); });
-  [AWARDS.featuredWork, ...AWARDS.featuredWork.sources, ...AWARDS.pastWorks, ...CREDENTIALS.main].forEach((x) => {
+  if (AWARDS) [AWARDS.featuredWork, ...AWARDS.featuredWork.sources, ...AWARDS.pastWorks, ...CREDENTIALS.main].forEach((x) => {
     if (x.link && !isHttps(x.link)) errors.push(`「${x.title || x.name || x.label}」的連結必須是 HTTPS 網址`);
   });
   if (CONFIG.liffId && !LIFF_ID_PATTERN.test(CONFIG.liffId)) {
@@ -207,7 +153,7 @@ const companyRow = (a) => ({
   type: "box", layout: "horizontal", margin: "md", spacing: "sm", alignItems: "center",
   contents: [
     { type: "box", layout: "vertical", flex: 1, contents: [
-      t(`${a.year} 鈦美獎`, { size: "xs", color: C.sageDark }),
+      t(`${a.year} ${a.competition}`, { size: "xs", color: C.sageDark }),
       t(a.name, { size: "sm", weight: "bold" }),
     ] },
     { type: "box", layout: "vertical", flex: 0, contents: [
@@ -254,19 +200,19 @@ function buildFlex() {
     ]),
   });
 
-  const fw = AWARDS.featuredWork;
-  const recentAwards = bubble({
+  const fw = AWARDS?.featuredWork;
+  const recentAwards = fw && bubble({
     body: body([
       eyebrow("AWARDS & RECOGNITION"),
       heading("獲獎與專業肯定"),
       sep(),
       tag("公司獲獎"),
-      ...AWARDS.company.map(companyRow),
+      ...AWARDS.company.slice(0, 2).map(companyRow),
       sep(),
       tag("作品獲獎"),
       t(fw.title, { size: "md", weight: "bold", margin: "sm", color: C.sageDark, action: uri("得獎紀錄", fw.link) }),
       t(fw.summary, { size: "sm", weight: "bold", color: C.sageDark, margin: "sm" }),
-      { type: "box", layout: "vertical", margin: "sm", contents: fw.awards.map((a) => bullet(a.text)) },
+      { type: "box", layout: "vertical", margin: "sm", contents: fw.awards.slice(0, 8).map((a) => bullet(a.text)) },
     ]),
     footer: footer([
       btn(fw.linkLabel, fw.link, "primary", C.sageDark),
@@ -274,15 +220,15 @@ function buildFlex() {
     ]),
   });
 
-  const pastAwards = bubble({
+  const pastAwards = fw && bubble({
     body: body([
       eyebrow("AWARD ARCHIVE"),
       heading("歷年作品獎項"),
       t("點作品名稱可查看該作品的得獎紀錄", { size: "xxs", color: C.sub, margin: "sm" }),
-      ...AWARDS.pastWorks.flatMap((w) => [
+      ...AWARDS.pastWorks.slice(0, 3).flatMap((w) => [
         sep(),
         t(`${w.title}  ›`, { size: "sm", weight: "bold", margin: "lg", color: C.sageDark, action: uri("得獎紀錄", w.link) }),
-        ...w.awards.map((a) => bullet(a.text, "xs")),
+        ...w.awards.slice(0, 4).map((a) => bullet(a.text, "xs")),
       ]),
     ]),
     footer: footer([btn("查看完整獲獎紀錄", LINKS.awardsPage, "primary", C.sageDark)]),
@@ -377,9 +323,14 @@ function buildFlex() {
     ]),
   });
 
+  const unavailable = bubble({
+    body: body([heading("獲獎與專業肯定"), t("請至繆思雅集網站查看公司榮譽與作品獲獎紀錄。", {margin:"lg"})]),
+    footer: footer([btn("查看專業實績", "https://musehealthyhome.com/professional-record", "primary", C.sageDark)]),
+  });
+  const awardCards = fw ? [recentAwards, pastAwards] : [unavailable];
   return {
     type: "flex",
     altText: `${CONFIG.name} ${CONFIG.nameEn}｜${CONFIG.title}的名片`,
-    contents: { type: "carousel", contents: [profile, recentAwards, pastAwards, credentials, works] },
+    contents: { type: "carousel", contents: [profile, ...awardCards, credentials, works] },
   };
 }
