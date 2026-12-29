@@ -14,15 +14,17 @@
   section { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--gold-l); }
   h2 { margin: 0 0 4px; font-size: 13px; color: var(--gold); letter-spacing: .08em; }
   .hint { margin: 0 0 12px; font-size: 13px; color: var(--sub); }
-  .rank { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; }
-  .rank b { font-size: 28px; color: var(--gold); }
-  .rank b small { font-size: 13px; font-weight: 400; }
-  .rank:not(:first-of-type) b { font-size: 20px; color: var(--sage); }
+  .honor { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; }
+  .honor small { display: block; font-size: 13px; color: var(--sage); }
+  .honor b { white-space: nowrap; font-size: 16px; color: var(--sage); }
+  .sources { display: flex; flex-wrap: wrap; gap: 0 16px; }
   .card { background: #fff; border-radius: 12px; padding: 16px; margin-top: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
   .card h3 { margin: 0 0 6px; font-size: 17px; color: var(--sage); }
-  .card .summary { margin: -2px 0 8px; font-size: 13px; color: var(--sub); }
+  .card .summary { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--sage); }
   ul { margin: 0; padding-left: 1.2em; }
   li { margin: 4px 0; font-size: 15px; }
+  #works .card:first-of-type li { word-break: keep-all; overflow-wrap: anywhere; }
+  @media (max-width: 360px) { #works .card { padding: 12px; } #works li { font-size: 14px; } }
   li::marker { color: var(--gold); }
   .note { display: block; font-size: 12px; color: var(--sub); }
   a.more { display: inline-block; margin-top: 10px; color: var(--sage); font-weight: 700; font-size: 14px; text-decoration: none; }
@@ -42,12 +44,11 @@
 
   <section id="company">
     <h2>公司獲獎</h2>
-    <p class="hint">繆思雅集室內裝修設計，名次依獎座標示</p>
+    <p class="hint">繆思雅集室內裝修設計｜獎座編號不代表排名</p>
   </section>
 
   <section id="works">
     <h2>作品獲獎</h2>
-    <p class="hint">依作品分列，點各作品的「查看詳細紀錄」看原始紀錄</p>
   </section>
 
   <section id="team">
@@ -68,16 +69,17 @@
   <a class="back" href="./">回到名片</a>
 </main>
 
-<script src="flex.js"></script>
+<script src="flex.js?v=20261229"></script>
 <script>
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   const more = (href, label = "查看詳細紀錄 →") => { const a = h("a", "more", label); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
 
   const company = document.getElementById("company");
   AWARDS.company.forEach((a) => {
-    const row = h("div", "rank");
-    row.append(h("span", "", `${a.year} ${a.name}`));
-    const b = h("b", "", a.rank); b.append(h("small", "", a.of)); row.append(b);
+    const row = h("div", "honor");
+    const label = h("span");
+    label.append(h("small", "", `${a.year} 鈦美獎`), a.name);
+    row.append(label, h("b", "", a.number));
     company.append(row);
   });
 
@@ -88,7 +90,15 @@
     if (w.summary) card.append(h("p", "summary", w.summary));
     const ul = h("ul");
     w.awards.forEach((a) => { const li = h("li", "", a.text); if (a.note) li.append(h("span", "note", a.note)); ul.append(li); });
-    card.append(ul, more(w.link));
+    card.append(ul);
+    if (w.sources) {
+      const links = h("div", "sources");
+      links.append(more(w.link, "鈦美獎 →"));
+      w.sources.forEach((s) => links.append(more(s.link, s.label + " →")));
+      card.append(links);
+    } else {
+      card.append(more(w.link));
+    }
     works.append(card);
   });
 

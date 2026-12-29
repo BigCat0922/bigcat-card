@@ -53,24 +53,28 @@ const LINKS = {
 
 // 公司獲獎、作品獲獎與個人資格分開存放，不可混寫
 const AWARDS = {
-  // 公司獲獎：rank 照獎座標示
+  // 獎座編號依刻字保留前導零，不代表名次。
   company: [
-    { year: "2026", name: "鈦美獎百大設計公司", rank: "No.04", of: "/100" },
-    { year: "2024", name: "鈦美獎百大設計公司", rank: "No.07", of: "/100" },
+    { year: "2026", name: "百大室內設計公司", number: "No.004/100" },
+    { year: "2023–2024", name: "綠裝修百大室內設計", number: "No.07/100" },
   ],
-  // 作品獲獎：名片第二張重點呈現的近期作品
   featuredWork: {
     title: "Liquor Explorer／黑松酒覓",
-    summary: "同一作品｜3 項國際金獎＋A' Design Award 銅獎",
-    link: "https://musehealthyhome.com/articles/muse-legacy-3032",
-    linkLabel: "黑松酒覓得獎紀錄",
+    summary: "3 項金獎・2 項銅獎・1 項優秀獎",
+    link: "https://musehealthyhome.com/articles/2026-tsda-awards-muse-aristo-liquor-explorer",
+    linkLabel: "黑松酒覓｜鈦美獎銅獎",
+    sources: [
+      { label: "雙城獎", link: "https://www.muse-aristo.com.tw/album_d.php?lang=tw&tb=2&id=3581" },
+      { label: "四項國際設計獎", link: "https://musehealthyhome.com/articles/muse-legacy-3032" },
+    ],
     awards: [
-      { text: "MUSE Design Awards 2026｜Gold Winner" },
-      { text: "Tokyo Design Awards 2026｜Gold" },
-      { text: "London Design Awards 2026｜Gold" },
-      { text: "A' Design Award 2025–2026｜Bronze（Spatial Design）",
-        note: "依主辦方電子證書；官方作品頁目前未公開" },
-      { text: "Twin-Cities Award Space Design 雙城獎｜優秀獎" },
+      { text: "2026 鈦美獎｜職業組商業空間類銅獎" },
+      { text: "2026 雙城獎｜商業空間類優秀獎" },
+      { text: "MUSE Design Awards 2026｜金獎" },
+      { text: "Tokyo Design Awards 2026｜金獎" },
+      { text: "London Design Awards 2026｜金獎" },
+      { text: "A' Design Award 2025–2026｜銅獎",
+        note: "空間設計類（Spatial Design），依主辦方電子證書" },
     ],
   },
   // 作品獲獎：歷年代表作品
@@ -99,7 +103,6 @@ const AWARDS = {
       link: "https://musehealthyhome.com/articles/lightly-tsda-green-design-recognition",
       awards: [
         { text: "2023–2024 鈦美獎｜B1 GD 認證組佳作" },
-        { text: "鈦美獎百大室內設計｜獎座標示 No.07/100" },
       ],
     },
   ],
@@ -160,8 +163,8 @@ function checkConfig() {
   }
   if (!isHttps(CONFIG.cardPageUrl)) errors.push("CONFIG.cardPageUrl 必須是 HTTPS 網址");
   Object.entries(LINKS).forEach(([k, u]) => { if (!isHttps(u)) errors.push(`LINKS.${k} 必須是 HTTPS 網址`); });
-  [AWARDS.featuredWork, ...AWARDS.pastWorks, ...CREDENTIALS.main].forEach((x) => {
-    if (x.link && !isHttps(x.link)) errors.push(`「${x.title || x.name}」的連結必須是 HTTPS 網址`);
+  [AWARDS.featuredWork, ...AWARDS.featuredWork.sources, ...AWARDS.pastWorks, ...CREDENTIALS.main].forEach((x) => {
+    if (x.link && !isHttps(x.link)) errors.push(`「${x.title || x.name || x.label}」的連結必須是 HTTPS 網址`);
   });
   if (CONFIG.liffId && !LIFF_ID_PATTERN.test(CONFIG.liffId)) {
     errors.push("CONFIG.liffId 格式不對，應為「10 位數字-8 碼英數」，未設定請留空字串");
@@ -200,23 +203,17 @@ const body = (contents) => ({
 });
 const bubble = (parts) => ({ type: "bubble", size: "mega", ...parts });
 
-// 公司排名列：左邊年份＋獎名，右邊大字名次
-const rankRow = (a, big) => ({
-  type: "box", layout: "horizontal", margin: big ? "sm" : "md", alignItems: "center",
+const companyRow = (a) => ({
+  type: "box", layout: "horizontal", margin: "md", spacing: "sm", alignItems: "center",
   contents: [
-    big
-      ? { type: "box", layout: "vertical", flex: 1, contents: [
-          t(a.year, { size: "xs", color: C.gold, weight: "bold" }),
-          t(a.name, { size: "sm", weight: "bold" }),
-        ] }
-      : t(`${a.year} ${a.name}`, { size: "xs", flex: 1 }),
-    {
-      type: "text", flex: 0, align: "end", color: big ? C.gold : C.sageDark,
-      contents: [
-        { type: "span", text: a.rank, size: big ? "xxl" : "lg", weight: "bold" },
-        { type: "span", text: a.of, size: "xs" },
-      ],
-    },
+    { type: "box", layout: "vertical", flex: 1, contents: [
+      t(`${a.year} 鈦美獎`, { size: "xs", color: C.sageDark }),
+      t(a.name, { size: "sm", weight: "bold" }),
+    ] },
+    { type: "box", layout: "vertical", flex: 0, contents: [
+      t("獎座編號", { size: "xxs", align: "end", color: C.sub }),
+      t(a.number, { size: "sm", align: "end", color: C.sageDark, weight: "bold" }),
+    ] },
   ],
 });
 
@@ -258,19 +255,17 @@ function buildFlex() {
   });
 
   const fw = AWARDS.featuredWork;
-  const [topCompany, ...otherCompany] = AWARDS.company;
   const recentAwards = bubble({
     body: body([
       eyebrow("AWARDS & RECOGNITION"),
       heading("獲獎與專業肯定"),
       sep(),
       tag("公司獲獎"),
-      rankRow(topCompany, true),
-      ...otherCompany.map((a) => rankRow(a, false)),
+      ...AWARDS.company.map(companyRow),
       sep(),
       tag("作品獲獎"),
       t(fw.title, { size: "md", weight: "bold", margin: "sm", color: C.sageDark, action: uri("得獎紀錄", fw.link) }),
-      t(fw.summary, { size: "xs", color: C.sub, margin: "xs" }),
+      t(fw.summary, { size: "sm", weight: "bold", color: C.sageDark, margin: "sm" }),
       { type: "box", layout: "vertical", margin: "sm", contents: fw.awards.map((a) => bullet(a.text)) },
     ]),
     footer: footer([
