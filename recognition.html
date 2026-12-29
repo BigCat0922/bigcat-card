@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="no-referrer">
+<title>繆思雅集｜獲獎與專業肯定</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;color:#354338;background:#f8f7f2;font:16px/1.65 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-wrap:anywhere}
+body{display:flex;flex-direction:column;border:1px solid #dcded1;border-radius:14px;overflow:hidden}
+header{padding:18px 22px 0}h1,h2,p,ul{margin:0}h1{font-size:22px;font-weight:650;color:#415541}h2{font-size:19px;line-height:1.5}small{display:block;color:#5a655c;font-size:14px;margin-top:4px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0 14px}
+button{min-height:44px;padding:6px 2px;font:inherit;font-size:15px;font-weight:600;color:#40523f;background:#efede4;border:0;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#52684f}button:hover{box-shadow:inset 0 0 0 1px #52684f}
+main{border-top:1px solid #d9d7c7;overflow:auto;padding:0 22px 24px;flex:1;scrollbar-gutter:stable}
+section{margin-top:17px;padding:17px 18px;background:white;border:1px solid #e7e6de;border-radius:10px}
+strong{color:#815d22;font-size:15px;display:block;margin:7px 0}ul{padding:0;list-style:none}
+li{padding:11px 0;border-top:1px solid #efefe9}li:first-child{border:0}a{color:#425f47;text-underline-offset:4px}
+footer{font-size:14px;padding:9px 16px;text-align:center;color:#596454;border-top:1px solid #d9d7c7}
+:focus-visible{outline:2px solid #886522;outline-offset:-2px}
+@media(max-width:500px){header{padding:12px 11px 0}nav{grid-template-columns:1fr 1fr;margin:9px 0 11px}main{padding:0 10px 16px;scrollbar-gutter:auto}section{padding:14px 12px;margin-top:11px}h1{font-size:20px}h2{font-size:18px}footer{font-size:13px;padding:8px}button{font-size:14px}}
+</style>
+</head>
+<body>
+<header><h1>繆思雅集獲獎紀錄</h1><nav aria-label="紀錄分類"></nav></header>
+<main tabindex="0" aria-label="獲獎清單"><p role="status">正在讀取最新紀錄…</p></main>
+<footer aria-live="polite">獎項與入圍分開列示</footer>
+<script src="registry.js?v=history2"></script>
+<script>
+'use strict';
+const panel=document.querySelector('main'),nav=document.querySelector('nav'),foot=document.querySelector('footer');
+function add(parent,tag,text){
+  const n=document.createElement(tag);
+  if(text)n.textContent=text;
+  parent.append(n);
+  return n;
+}
+function row(list,a,t,note){
+  const item=add(list,'li',t);
+  item.dataset.record=a.id;
+  if(note)add(item,'small',note);
+}
+function link(parent,url,label){
+  const a=add(parent,'a',label);
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+}
+function render(d,active){
+  if(!Array.isArray(d.recognitions))throw Error();
+  const parts=['作品獲獎','公司榮譽','專業表揚','入圍入選'].map(title=>({title,el:document.createElement('div')}));
+  const [works,company,people,finals]=parts.map(p=>p.el);
+  const grouped=[];
+  for(const w of [d.featuredWork,...d.pastWorks]){
+    const wins=[];
+    for(const a of w.awards){
+      if(['入選','入圍'].includes(a.medal))grouped.push([a.text.match(/[0-9]{4}/)[0],a,a.text+'｜'+w.title,a.note]);
+      else wins.push(a);
+    }
+    if(!wins.length)continue;
+    const box=add(works,'section');
+    add(box,'h2',w.title);
+    if(w.summary)add(box,'strong',w.summary);
+    const list=add(box,'ul');
+    for(const a of wins)row(list,a,a.text+(a.text.includes(a.medal)?'':'（'+a.medal+'）'),a.note);
+    link(box,w.link,'查看得獎紀錄 ↗');
+  }
+  for(const h of d.company){
+    const box=add(company,'section');
+    add(box,'h2',h.year+' '+h.competition);
+    row(add(box,'ul'),h,h.name,'獎座編號 '+h.number+'，編號不代表排名。');
+    link(box,h.link,'查看公司榮譽 ↗');
+  }
+  for(const a of [...d.recognitions].sort((a,b)=>b.year.localeCompare(a.year))){
+    if(a.kind==='finalist'){grouped.push([a.year,a,a.name+'｜'+a.subject,a.detail]);continue;}
+    const box=add(people,'section');
+    add(box,'h2',a.year+(a.kind==='team'?' 團隊表揚':' 個人表揚'));
+    row(add(box,'ul'),a,a.name+'｜'+a.subject,a.detail);
+  }
+  for(const [year,a,t,n] of grouped.sort((a,b)=>b[0].localeCompare(a[0]))){
+    const box=add(finals,'section');add(box,'h2',year);row(add(box,'ul'),a,t,n);
+  }
+  const menu=document.createDocumentFragment();
+  const pick=i=>{
+    parts.forEach(({el,btn},j)=>{el.hidden=i!==j;btn.setAttribute('aria-pressed',String(i===j))});
+    panel.scrollTop=0;
+    foot.textContent=parts[i].title+'共 '+parts[i].count+' 筆'+(panel.scrollHeight>panel.clientHeight+2?'，往下捲動查看更多':'');
+  };
+  for(const [i,p] of parts.entries()){
+    p.count=p.el.querySelectorAll('li').length;
+    p.btn=add(menu,'button',p.title+' '+p.count);
+    p.btn.onclick=()=>pick(i);
+  }
+  nav.replaceChildren(menu);panel.replaceChildren(...parts.map(p=>p.el));
+  pick(active);panel.dataset.revision=d.revision;
+}
+let busy=false;
+async function update(){
+  if(busy)return;
+  busy=true;
+  try{
+    const d=await readAwards();
+    if(panel.dataset.revision!==d.revision)render(d,Math.max(0,[...nav.children].findIndex(b=>b.getAttribute('aria-pressed')==='true')));
+  }catch{
+    if(!panel.dataset.revision){
+      panel.replaceChildren();
+      const box=add(panel,'section');add(box,'h2','暫時無法讀取最新紀錄');
+      add(box,'p','請展開下方的備份，或稍後再試。');
+      add(box,'button','重新讀取').onclick=update;
+    }
+  }finally{busy=false}
+}
+update();
+window.addEventListener('pageshow',e=>{if(e.persisted)update()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+</script>
+</body>
+</html>
