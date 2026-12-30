@@ -54,23 +54,7 @@ const LINKS = {
 // Awards come only from the published registry. A network failure never republishes stale records.
 let AWARDS;
 
-// 個人證照與專業資格：名稱以官方個人介紹頁（LINKS.about）為準；
-// 證號、效期只寫來源頁有明列的，沒有就留空，不自行補寫
-const CREDENTIALS = {
-  // 名片上逐項顯示的主要資格
-  main: [
-    { name: "建築物室內設計乙級技術士", details: ["證號 125-003298"] },
-    { name: "病態建築診斷協會一級診斷士", details: [] },
-    {
-      name: "綠設計師／Green Designer",
-      details: ["GD綠裝修認證專案執行人員合格證書", "證書編號 GDTW2009009", "有效期間 2026.10.01–2029.09.30"],
-      link: "https://musehealthyhome.com/articles/gd-green-designer-credentials",
-    },
-  ],
-  // 名片上以兩欄並列的其他資格（官方頁「永續與管理」）
-  others: ["ESG 永續規劃師", "危老重建推動師", "防火管理人", "租賃住宅管理師"],
-};
-
+// 個人資格由 credential-feed.js 載入；未讀取時只保留官網入口。
 // 業界經歷與專業分享：不是證照，分開呈現
 const EXPERIENCE = {
   roles: [
@@ -109,7 +93,7 @@ function checkConfig() {
   }
   if (!isHttps(CONFIG.cardPageUrl)) errors.push("CONFIG.cardPageUrl 必須是 HTTPS 網址");
   Object.entries(LINKS).forEach(([k, u]) => { if (!isHttps(u)) errors.push(`LINKS.${k} 必須是 HTTPS 網址`); });
-  if (AWARDS) [AWARDS.featuredWork, ...AWARDS.featuredWork.sources, ...AWARDS.pastWorks, ...CREDENTIALS.main].forEach((x) => {
+  if (AWARDS) [AWARDS.featuredWork, ...AWARDS.featuredWork.sources, ...AWARDS.pastWorks, ...(typeof CREDENTIALS==="undefined"?[]:CREDENTIALS?.main||[])].forEach((x) => {
     if (x.link && !isHttps(x.link)) errors.push(`「${x.title || x.name || x.label}」的連結必須是 HTTPS 網址`);
   });
   if (CONFIG.liffId && !LIFF_ID_PATTERN.test(CONFIG.liffId)) {
@@ -235,7 +219,8 @@ function buildFlex() {
   });
 
   // 主要資格：名稱用 sm 粗體、可換行，細節另起一行，避免被裁切
-  const mainRows = CREDENTIALS.main.map((c) => ({
+  const current=typeof CREDENTIALS==="undefined"?null:CREDENTIALS;
+  const mainRows = (current?.main||[]).map((c) => ({
     type: "box", layout: "vertical", margin: "md",
     contents: [
       t(c.name, { weight: "bold", color: C.sageDark, ...(c.link ? { action: uri("資格說明", c.link) } : {}) }),
@@ -244,8 +229,8 @@ function buildFlex() {
   }));
   // 其他資格兩兩一列
   const otherRows = [];
-  for (let i = 0; i < CREDENTIALS.others.length; i += 2) {
-    const pair = CREDENTIALS.others.slice(i, i + 2);
+  for (let i = 0; i < Math.min(current?.others.length||0,6); i += 2) {
+    const pair = current.others.slice(i, i + 2);
     otherRows.push({
       type: "box", layout: "horizontal", spacing: "md", margin: "sm",
       contents: pair.map((name) => ({
@@ -254,7 +239,7 @@ function buildFlex() {
       })),
     });
   }
-  const gdLink = CREDENTIALS.main.find((c) => c.link);
+  const gdLink = current?.main.find((c) => c.id==="gd" && c.link);
 
   const credentials = bubble({
     body: body([
@@ -262,14 +247,15 @@ function buildFlex() {
       heading("個人專業資格"),
       tag("個人證照與資格"),
       ...mainRows,
-      { type: "box", layout: "vertical", margin: "md", contents: otherRows },
+      ...(otherRows.length ? [{type:"box",layout:"vertical",margin:"md",contents:otherRows}] : []),
+      ...(!current ? [t("請至官網查看最新個人資格")] : current.others.length>6 ? [t("更多資格請見完整介紹")] : []),
       sep(),
       tag("專業經歷"),
       ...EXPERIENCE.roles.map((r) => bullet(r)),
       bullet("2017 年起持續於企業、學校與專業組織公開分享"),
     ]),
     footer: footer([
-      btn("查看完整專業介紹", LINKS.about, "primary", C.sageDark),
+      btn("查看完整專業介紹", LINKS.about+"#personal-credentials", "primary", C.sageDark),
       ...(gdLink ? [btn("綠設計師資格說明", gdLink.link, "secondary", C.goldLight)] : []),
     ]),
   });

@@ -29,11 +29,12 @@
 
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="registry.js?v=history2"></script>
-<script src="flex.js?v=history2"></script>
+<script src="credential-feed.js?v=1"></script>
+<script src="flex.js?v=credentials1"></script>
 <script src="render.js"></script>
 <script>
 (async () => {
-  try { AWARDS = await readAwards(); } catch { AWARDS = null; }
+  await readCardData();
   const btnShare = document.getElementById("share");
   const status = document.getElementById("status");
   status.style.whiteSpace = "pre-line";

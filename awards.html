@@ -35,6 +35,8 @@
   .back { display: block; margin-top: 32px; text-align: center; padding: 14px; border-radius: 10px; background: var(--sage); color: #fff; text-decoration: none; }
   #recognitions h3 {text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere}
   #recognitions .card {font-size: 15px}
+  #credentials li small,#credentials li a {display:block;font-size:14px;color:#526250}
+  #credentials section {padding:14px;border:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -61,7 +63,7 @@
 
   <section id="credentials">
     <h2>個人資格</h2>
-    <p class="hint">林敬謙本人持有的證照與專業資格，名稱依官方個人介紹頁</p>
+    <p class="hint">林敬謙的個人證照與專業資格，與官網同步更新。</p>
   </section>
 
   <section id="experience">
@@ -73,10 +75,11 @@
 </main>
 
 <script src="registry.js?v=history2"></script>
-<script src="flex.js?v=history2"></script>
+<script src="credential-feed.js?v=1"></script>
+<script src="flex.js?v=credentials1"></script>
 <script>
 (async () => {
-  try { AWARDS = await readAwards(); } catch { AWARDS = null; }
+  await readCardData();
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   const more = (href, label = "查看詳細紀錄 →") => { const a = h("a", "more", label); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
 
@@ -139,23 +142,7 @@
   });
 
   const creds = document.getElementById("credentials");
-  CREDENTIALS.main.forEach((c) => {
-    const card = h("div", "card");
-    card.append(h("h3", "", c.name));
-    if (c.details.length) {
-      const ul = h("ul");
-      c.details.forEach((d) => ul.append(h("li", "", d)));
-      card.append(ul);
-    }
-    if (c.link) card.append(more(c.link, "查看資格說明 →"));
-    creds.append(card);
-  });
-  const others = h("div", "card");
-  others.append(h("h3", "", "永續與管理"));
-  const oul = h("ul");
-  CREDENTIALS.others.forEach((n) => oul.append(h("li", "", n)));
-  others.append(oul);
-  creds.append(others);
+  const recordsArea=h("div");creds.append(recordsArea);renderQualifications(recordsArea,CREDENTIALS);
 
   const exp = document.getElementById("experience");
   const ecard = h("div", "card");
