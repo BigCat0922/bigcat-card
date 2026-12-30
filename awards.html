@@ -75,8 +75,8 @@
 </main>
 
 <script src="registry.js?v=history2"></script>
-<script src="credential-feed.js?v=1"></script>
-<script src="flex.js?v=credentials1"></script>
+<script src="credential-feed.js?v=2"></script>
+<script src="flex.js?v=gdccda1"></script>
 <script>
 (async () => {
   await readCardData();
@@ -147,7 +147,7 @@
   const exp = document.getElementById("experience");
   const ecard = h("div", "card");
   const eul = h("ul");
-  [...EXPERIENCE.roles, EXPERIENCE.sharing].forEach((r) => eul.append(h("li", "", r)));
+  [...(CREDENTIALS?.experience||[]), ...EXPERIENCE.roles, EXPERIENCE.sharing].forEach((r) => eul.append(h("li", "", r)));
   ecard.append(eul, more(LINKS.about, "查看完整專業介紹 →"));
   exp.append(ecard);
 })();

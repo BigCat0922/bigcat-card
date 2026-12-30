@@ -19,7 +19,9 @@ function verifiedQualifications(d){
   }
   check(items.length);
   const main=items.filter(x=>['design','health','gd'].includes(x.id)),others=items.filter(x=>!main.includes(x)).map(x=>x.name);
-  return {items,main,others,revision:d.revision};
+  const experience=d.experience??[];
+  check(Array.isArray(experience)&&experience.every(text));
+  return {items,main,others,experience,revision:d.revision};
 }
 async function readCredentials(){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4800);
@@ -55,6 +57,10 @@ function renderQualifications(container,data){
       for(const line of a.details)el(li,'small',line);
       if(a.link)link(li,a.link,'查看資格說明 →');
     }
+  }
+  if(container.tagName==='MAIN'&&data?.experience?.length){
+    const box=el(f,'section','','card');el(box,'h3','專業經歷');
+    const ul=el(box,'ul');for(const info of data.experience)el(ul,'li',info);
   }
   container.replaceChildren(f);
 }

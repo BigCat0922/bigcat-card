@@ -251,7 +251,7 @@ function buildFlex() {
       ...(!current ? [t("請至官網查看最新個人資格")] : current.others.length>6 ? [t("更多資格請見完整介紹")] : []),
       sep(),
       tag("專業經歷"),
-      ...EXPERIENCE.roles.map((r) => bullet(r)),
+      ...[...(current?.experience||[]), ...EXPERIENCE.roles].map((r) => bullet(r)),
       bullet("2017 年起持續於企業、學校與專業組織公開分享"),
     ]),
     footer: footer([
@@ -318,6 +318,14 @@ function buildFlex() {
     const lines = recognitionGroups(AWARDS).flatMap(({title, rows}) => [
       tag(title),
       ...rows.slice(0, 3).flatMap((r,i) => {
+        const first=rows.find(a=>a.id==='gd-volume-chen'),second=rows.find(a=>a.id==='gd-volume');
+        if(first&&second&&['gd-volume-chen','gd-volume'].includes(r.id)){
+          if(r===second)return [];
+          return [t(first.year+" "+first.name.replace("｜","\n").replace(/第一名$/,""),{weight:"bold",margin:"sm",color:C.sageDark}),
+                  t(first.detail.split("。")[0],{weight:"bold",size:"sm",margin:"xs"}),
+                  ...[first,second].map(a=>t(a.name.slice(-3)+"　"+a.subject,{size:"sm",margin:"xs"})),
+                  t(second.detail,{size:"xs",margin:"xs"})];
+        }
         const prior = rows[i-1];
         const shared = prior && prior.subject === r.subject && prior.detail === r.detail;
         const next = rows[i+1];
